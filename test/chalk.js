@@ -124,3 +124,96 @@ test('keeps function prototype methods', t => {
 	t.is(chalk.bind(chalk, 'foo')(), 'foo');
 	t.is(chalk.call(chalk, 'foo'), 'foo');
 });
+
+// --- rgb / bgRgb color model ---
+
+test('rgb() applies truecolor at level 3', t => {
+	t.is(new Chalk({level: 3}).rgb(255, 0, 0)('foo'), '\u001B[38;2;255;0;0mfoo\u001B[39m');
+});
+
+test('bgRgb() applies truecolor background at level 3', t => {
+	t.is(new Chalk({level: 3}).bgRgb(0, 255, 0)('foo'), '\u001B[48;2;0;255;0mfoo\u001B[49m');
+});
+
+test('rgb() downgrades to 256 color at level 2', t => {
+	t.is(new Chalk({level: 2}).rgb(255, 0, 0)('foo'), '\u001B[38;5;196mfoo\u001B[39m');
+});
+
+test('rgb() downgrades to 16 color at level 1', t => {
+	t.is(new Chalk({level: 1}).rgb(255, 0, 0)('foo'), '\u001B[91mfoo\u001B[39m');
+});
+
+test('rgb() produces no output at level 0', t => {
+	t.is(new Chalk({level: 0}).rgb(255, 0, 0)('foo'), 'foo');
+});
+
+// --- ansi256 / bgAnsi256 color model ---
+
+test('ansi256() applies 256 color code', t => {
+	t.is(new Chalk({level: 2}).ansi256(196)('foo'), '\u001B[38;5;196mfoo\u001B[39m');
+});
+
+test('bgAnsi256() applies 256 background color code', t => {
+	t.is(new Chalk({level: 2}).bgAnsi256(196)('foo'), '\u001B[48;5;196mfoo\u001B[49m');
+});
+
+test('ansi256() produces no output at level 0', t => {
+	t.is(new Chalk({level: 0}).ansi256(196)('foo'), 'foo');
+});
+
+// --- untested modifiers ---
+
+test('dim modifier', t => {
+	t.is(chalk.dim('foo'), '\u001B[2mfoo\u001B[22m');
+});
+
+test('italic modifier', t => {
+	t.is(chalk.italic('foo'), '\u001B[3mfoo\u001B[23m');
+});
+
+test('overline modifier', t => {
+	t.is(chalk.overline('foo'), '\u001B[53mfoo\u001B[55m');
+});
+
+test('inverse modifier', t => {
+	t.is(chalk.inverse('foo'), '\u001B[7mfoo\u001B[27m');
+});
+
+test('hidden modifier', t => {
+	t.is(chalk.hidden('foo'), '\u001B[8mfoo\u001B[28m');
+});
+
+test('strikethrough modifier', t => {
+	t.is(chalk.strikethrough('foo'), '\u001B[9mfoo\u001B[29m');
+});
+
+// --- chalkStderr isolation ---
+
+test('chalkStderr level changes do not affect chalk level', t => {
+	const originalChalkLevel = chalk.level;
+	const originalStderrLevel = chalkStderr.level;
+
+	chalkStderr.level = 1;
+	t.is(chalk.level, originalChalkLevel);
+
+	chalkStderr.level = originalStderrLevel;
+});
+
+test('chalk level changes do not affect chalkStderr level', t => {
+	const originalChalkLevel = chalk.level;
+	const originalStderrLevel = chalkStderr.level;
+
+	chalk.level = 1;
+	t.is(chalkStderr.level, originalStderrLevel);
+
+	chalk.level = originalChalkLevel;
+});
+
+test('chalkStderr visible modifier works', t => {
+	const originalLevel = chalkStderr.level;
+	chalkStderr.level = 3;
+	t.is(chalkStderr.visible.red('foo'), '\u001B[31mfoo\u001B[39m');
+	chalkStderr.level = 0;
+	t.is(chalkStderr.visible.red('foo'), '');
+	chalkStderr.level = originalLevel;
+});
